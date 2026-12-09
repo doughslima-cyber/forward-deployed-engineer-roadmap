@@ -6,6 +6,8 @@
 
 > Forward Deployed Engineer Roadmap - A step-by-step roadmap to become a Forward Deployed Engineer (FDE) in AI, with a blog for every topic
 
+🇧🇷 [Leia em português (tradução não oficial)](README.pt-BR.md)
+
 ## Table of Contents
 
 - [Who is a Forward Deployed Engineer?](#who-is-a-forward-deployed-engineer)

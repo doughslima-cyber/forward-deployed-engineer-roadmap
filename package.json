@@ -1,0 +1,13 @@
+{
+  "name": "roadmap-fde-ptbr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "serve": "npm run build && npx -y serve public",
+    "deploy": "npm run build && firebase deploy --only hosting"
+  },
+  "devDependencies": {
+    "marked": "^18.4.1"
+  }
+}
