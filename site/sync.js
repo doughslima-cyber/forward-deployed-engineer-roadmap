@@ -7,7 +7,7 @@ import {
   signInWithPopup, signInWithRedirect, signOut,
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import {
-  getFirestore, doc, getDoc, setDoc, onSnapshot,
+  getFirestore, doc, setDoc, onSnapshot,
   arrayUnion, arrayRemove, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -22,7 +22,7 @@ const db = getFirestore(app);
 
 let ref = null;      // documento da pessoa logada
 let unsub = null;    // listener do documento
-let ready = false;   // progresso local já mesclado com o da conta
+let ready = false;   // já chegou o primeiro estado confirmado pelo servidor
 
 function render(state, user) {
   box.hidden = false;
@@ -59,10 +59,7 @@ box.addEventListener("click", async (e) => {
   }
 });
 
-const union = (a, b) => Array.from(new Set([...a, ...b]));
-const sameSet = (a, b) => a.length === b.length && b.every((x) => a.includes(x));
-
-onAuthStateChanged(auth, async (user) => {
+onAuthStateChanged(auth, (user) => {
   if (unsub) { unsub(); unsub = null; }
   ready = false;
   ref = null;
@@ -74,36 +71,33 @@ onAuthStateChanged(auth, async (user) => {
   document.body.dataset.signedIn = "1";
   render("syncing");
   ref = doc(db, "users", user.uid);
-  try {
-    // Junta o que já estava neste navegador com o que está na conta.
-    const snap = await getDoc(ref);
-    const remote = (snap.exists() && snap.data().done) || [];
-    const merged = union(P.ids(), remote);
-    if (!snap.exists() || !sameSet(merged, remote)) {
-      await setDoc(ref, { done: merged, updatedAt: serverTimestamp() });
-    }
-    P.apply(merged);
-    ready = true;
-    render("in", user);
-    // Reflete aqui o que for marcado em outro aparelho.
-    unsub = onSnapshot(ref, (s) => {
-      if (s.metadata.hasPendingWrites) return;
-      P.apply((s.exists() && s.data().done) || []);
-    }, (err) => { console.error(err); render("error"); });
-  } catch (err) {
-    console.error(err);
-    render("error");
+  // Junta o que já estava neste navegador com o que está na conta usando
+  // arrayUnion, que é atômico no servidor: dois aparelhos entrando ao mesmo
+  // tempo não apagam o progresso um do outro. As escritas deste cliente são
+  // aplicadas em ordem, então o que for marcado durante a sincronização
+  // (onToggle/onReset abaixo) entra depois desta importação.
+  const local = P.ids();
+  if (local.length) {
+    setDoc(ref, { done: arrayUnion(...local), updatedAt: serverTimestamp() }, { merge: true })
+      .catch((err) => { console.error(err); render("error"); });
   }
+  // A tela só é substituída pelo estado confirmado pelo servidor, que já
+  // inclui as escritas deste aparelho e as de outros.
+  unsub = onSnapshot(ref, (s) => {
+    if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
+    P.apply((s.exists() && s.data().done) || []);
+    if (!ready) { ready = true; render("in", user); }
+  }, (err) => { console.error(err); render("error"); });
 });
 
 P.onToggle((id, checked) => {
-  if (!ready || !ref) return;
+  if (!ref) return;
   setDoc(ref, { done: checked ? arrayUnion(id) : arrayRemove(id), updatedAt: serverTimestamp() }, { merge: true })
     .catch((err) => { console.error(err); render("error"); });
 });
 
 P.onReset(() => {
-  if (!ready || !ref) return;
+  if (!ref) return;
   setDoc(ref, { done: [], updatedAt: serverTimestamp() })
     .catch((err) => { console.error(err); render("error"); });
 });
