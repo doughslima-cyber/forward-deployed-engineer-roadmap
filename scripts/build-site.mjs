@@ -7,7 +7,8 @@ import { marked } from "marked";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public");
-const md = readFileSync(join(root, "README.pt-BR.md"), "utf8");
+// Normaliza CRLF (checkout no Windows) para as regex de seção funcionarem.
+const md = readFileSync(join(root, "README.pt-BR.md"), "utf8").replace(/\r\n/g, "\n");
 
 // Links externos abrem em nova aba.
 marked.use({
@@ -130,6 +131,7 @@ const page = `<!DOCTYPE html>
     <div class="overall">
       <div class="bar"><span id="overall-bar"></span></div>
       <p><b id="overall-done">0</b> de <b id="overall-total">0</b> itens concluídos <button id="reset" type="button">Zerar progresso</button></p>
+      <p class="account" id="account" hidden></p>
     </div>
     <div class="notice">${noticeHtml}</div>
   </div>
@@ -149,7 +151,7 @@ const page = `<!DOCTYPE html>
 <footer class="footer">
   <div class="wrap">
     <p><strong>Créditos.</strong> Conteúdo original: <a href="https://github.com/amitshekhariitbhu/forward-deployed-engineer-roadmap" target="_blank" rel="noopener">Forward Deployed Engineer Roadmap</a>, criado e mantido por Amit Shekhar, fundador da <a href="https://outcomeschool.com" target="_blank" rel="noopener">Outcome School</a>. Os artigos e vídeos com link estão em inglês e pertencem aos seus autores.</p>
-    <p><strong>Esta versão.</strong> Tradução para o português do Brasil por Douglas Lima: texto traduzido, títulos dos artigos traduzidos (links mantidos para os originais) e apresentação em formato de site. Não é oficial nem endossada pela Outcome School. Seu progresso fica salvo só neste navegador.</p>
+    <p><strong>Esta versão.</strong> Tradução para o português do Brasil por Douglas Lima: texto traduzido, títulos dos artigos traduzidos (links mantidos para os originais) e apresentação em formato de site. Não é oficial nem endossada pela Outcome School. Seu progresso fica salvo neste navegador e, se você entrar com Google, também na sua conta (só a lista de itens concluídos).</p>
     <details>
       <summary>Licença (Apache License 2.0)</summary>
       <pre>${licenseCode.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>
@@ -158,6 +160,7 @@ const page = `<!DOCTYPE html>
   </div>
 </footer>
 <script src="app.js"></script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>
 `;
@@ -165,7 +168,7 @@ const page = `<!DOCTYPE html>
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.html"), page);
-for (const f of ["styles.css", "app.js", "favicon.svg"]) copyFileSync(join(root, "site", f), join(out, f));
+for (const f of ["styles.css", "app.js", "sync.js", "firebase-config.js", "favicon.svg"]) copyFileSync(join(root, "site", f), join(out, f));
 copyFileSync(join(root, "LICENSE"), join(out, "LICENSE.txt"));
 
 const total = (page.match(/data-id=/g) || []).length;
