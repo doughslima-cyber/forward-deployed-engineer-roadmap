@@ -14,6 +14,16 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const P = window.RoadmapProgress;
 const box = document.getElementById("account");
+const OWNER_KEY = "roadmap-fde-ptbr:progress-owner";
+function progressOwner() {
+  try { return localStorage.getItem(OWNER_KEY); } catch { return null; }
+}
+function rememberOwner(uid) {
+  try {
+    if (uid) localStorage.setItem(OWNER_KEY, uid);
+    else localStorage.removeItem(OWNER_KEY);
+  } catch {}
+}
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -64,6 +74,7 @@ onAuthStateChanged(auth, (user) => {
   ready = false;
   ref = null;
   if (!user) {
+    rememberOwner(null);
     delete document.body.dataset.signedIn;
     render("out");
     return;
@@ -76,7 +87,9 @@ onAuthStateChanged(auth, (user) => {
   // tempo não apagam o progresso um do outro. As escritas deste cliente são
   // aplicadas em ordem, então o que for marcado durante a sincronização
   // (onToggle/onReset abaixo) entra depois desta importação.
-  const local = P.ids();
+  // Uma cópia já sincronizada pode estar atrasada em relação a outro aparelho.
+  // Só importa progresso de visitante; recargas da mesma conta usam o servidor.
+  const local = progressOwner() === user.uid ? [] : P.ids();
   if (local.length) {
     setDoc(ref, { done: arrayUnion(...local), updatedAt: serverTimestamp() }, { merge: true })
       .catch((err) => { console.error(err); render("error"); });
@@ -86,6 +99,7 @@ onAuthStateChanged(auth, (user) => {
   unsub = onSnapshot(ref, (s) => {
     if (s.metadata.hasPendingWrites || s.metadata.fromCache) return;
     P.apply((s.exists() && s.data().done) || []);
+    rememberOwner(user.uid);
     if (!ready) { ready = true; render("in", user); }
   }, (err) => { console.error(err); render("error"); });
 });
