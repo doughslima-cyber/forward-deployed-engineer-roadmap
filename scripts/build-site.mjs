@@ -4,9 +4,19 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "no
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { marked } from "marked";
+import { createHash } from "node:crypto";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public");
+// Cada página referencia os arquivos exatos do build, mesmo com versões antigas no cache.
+const assets = {};
+for (const file of ["firebase-config.js", "styles.css", "app.js", "sync.js", "favicon.svg"]) {
+  let content = readFileSync(join(root, "site", file), "utf8");
+  if (file === "sync.js") content = content.replace('"./firebase-config.js"', '"./' + assets["firebase-config.js"].name + '"');
+  const hash = createHash("sha256").update(content).digest("hex").slice(0, 12);
+  const name = file.replace(/(\.[^.]+)$/, "." + hash + "$1");
+  assets[file] = { name, content };
+}
 // Normaliza CRLF (checkout no Windows) para as regex de seção funcionarem.
 const md = readFileSync(join(root, "README.pt-BR.md"), "utf8").replace(/\r\n/g, "\n");
 
@@ -119,8 +129,8 @@ const page = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap de Forward Deployed Engineer (pt-BR)</title>
 <meta name="description" content="Tradução para o português do roteiro passo a passo para se tornar um Forward Deployed Engineer (FDE) em IA.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="${assets["favicon.svg"].name}" type="image/svg+xml">
+<link rel="stylesheet" href="${assets["styles.css"].name}">
 </head>
 <body>
 <header class="hero">
@@ -159,8 +169,8 @@ const page = `<!DOCTYPE html>
     </details>
   </div>
 </footer>
-<script src="app.js"></script>
-<script type="module" src="sync.js"></script>
+<script src="${assets["app.js"].name}"></script>
+<script type="module" src="${assets["sync.js"].name}"></script>
 </body>
 </html>
 `;
@@ -168,7 +178,7 @@ const page = `<!DOCTYPE html>
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.html"), page);
-for (const f of ["styles.css", "app.js", "sync.js", "firebase-config.js", "favicon.svg"]) copyFileSync(join(root, "site", f), join(out, f));
+for (const asset of Object.values(assets)) writeFileSync(join(out, asset.name), asset.content);
 copyFileSync(join(root, "LICENSE"), join(out, "LICENSE.txt"));
 
 const total = (page.match(/data-id=/g) || []).length;
