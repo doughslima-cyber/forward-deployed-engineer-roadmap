@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Cada pessoa só lê e escreve o próprio progresso, em users/{uid}.
+// O documento guarda só a lista de itens concluídos (os links dos artigos).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['done', 'updatedAt'])
+        && request.resource.data.done is list
+        && request.resource.data.done.size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

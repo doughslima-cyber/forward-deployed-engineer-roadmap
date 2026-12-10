@@ -49,6 +49,12 @@ a:hover { text-decoration-thickness: 2px; }
 .overall .bar span { background: #fde68a; }
 #reset { margin-left: auto; background: transparent; color: inherit; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: .2rem .8rem; font: inherit; font-size: .8rem; cursor: pointer; }
 #reset:hover { background: rgba(255,255,255,.1); }
+.overall p.account { margin-top: .9rem; font-size: .88rem; opacity: .92; }
+.overall p.account[hidden] { display: none; }
+.account button { background: #fde68a; color: #1c1917; border: 0; border-radius: 999px; padding: .3rem .9rem; font: inherit; font-weight: 600; cursor: pointer; }
+.account button:hover { background: #fcd34d; }
+.account[data-state="in"] button, .account[data-state="error"] button { background: transparent; color: inherit; border: 1px solid rgba(255,255,255,.35); font-weight: 400; }
+.account[data-state="in"] button:hover, .account[data-state="error"] button:hover { background: rgba(255,255,255,.1); }
 .notice { margin-top: 1.75rem; font-size: .9rem; background: rgba(0,0,0,.18); border-radius: var(--radius); padding: .9rem 1.1rem; max-width: 52rem; }
 .notice p { margin: 0; }
 
